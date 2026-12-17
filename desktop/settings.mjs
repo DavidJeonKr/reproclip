@@ -1,24 +1,31 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
+import { resolveLocale } from './locale.mjs';
 
 export const shortcutNames = ['shortcut', 'copyShortcut', 'folderShortcut'];
 
-export function shortcutAllowed(phase, action) {
-  return phase === 'idle' || (phase === 'recording' && action === 'toggle');
+export function shortcutAllowed(phase, action, editing = false) {
+  return (phase === 'idle' && !editing) || (phase === 'recording' && action === 'toggle');
 }
 
-export function defaults(movies, mac) {
+export function hasShortcutModifier(shortcut) {
+  return /(?:^|\+)(?:Control|Ctrl|Command|Cmd|CommandOrControl|Meta|Super)\+/i.test(shortcut);
+}
+
+export function defaults(movies, mac, systemLocale = 'ko') {
   const prefix = mac ? 'Control+Alt+Command+' : 'Control+Alt+Shift+';
   return {
     folder: join(movies, 'ReproClip'), display: 'cursor', mic: false, systemAudio: false,
     clicks: false, keys: false, fps: 15, height: 1080, codec: 'h264', seconds: 120,
-    copy: 'prompt', transcribe: true, language: 'korean', prompt: '', launch: false, notify: true,
+    copy: 'prompt', transcribe: true, uiLanguage: 'system',
+    language: resolveLocale('system', systemLocale) === 'ko' ? 'korean' : 'english',
+    prompt: '', launch: false, notify: true,
     shortcut: prefix + 'R', copyShortcut: prefix + 'C', folderShortcut: prefix + 'F',
   };
 }
 
 const choices = { fps: [15, 30, 60], height: [720, 1080, 2160], codec: ['h264', 'hevc'],
-  copy: ['prompt', 'file', 'path', 'auto', 'none'], language: ['korean', 'english'] };
+  copy: ['prompt', 'file', 'path', 'auto', 'none'], language: ['korean', 'english'], uiLanguage: ['system', 'en', 'ko'] };
 
 export function updateSettings(current, patch) {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('설정 형식 오류');
@@ -41,12 +48,36 @@ export function updateSettings(current, patch) {
   return next;
 }
 
+const pinLimit = 10;
+
+export function historyItem(history, id) {
+  const row = typeof id === 'string' && id && history.find(item => item.id === id);
+  if (!row) throw new Error('녹화 기록을 찾지 못했습니다.');
+  return row;
+}
+
+export function togglePin(history, id) {
+  const row = historyItem(history, id);
+  if (!row.pinned && history.filter(item => item.pinned).length >= pinLimit) {
+    throw new Error('최대 10개까지 고정할 수 있습니다.');
+  }
+  return history.map(item => item === row ? { ...row, pinned: !row.pinned } : item);
+}
+
+export function recentHistory(rows) {
+  let pins = 0;
+  const normalized = rows.map(row => ({ ...row, pinned: row.pinned === true && ++pins <= pinLimit }));
+  let remaining = 50 - Math.min(pins, pinLimit);
+  return normalized.filter(row => row.pinned || remaining-- > 0);
+}
+
 export async function load(file, initial) {
   try {
     const saved = JSON.parse(await readFile(file, 'utf8'));
-    return { settings: updateSettings(initial, saved.settings), history: saved.history.filter(row =>
-      typeof row.id === 'string' && typeof row.video === 'string' && typeof row.dir === 'string' &&
-      isAbsolute(row.video) && isAbsolute(row.dir) && Number.isFinite(row.created)).slice(0, 50) };
+    const rows = saved.history.filter(row =>
+      typeof row.id === 'string' && row.id && typeof row.video === 'string' && typeof row.dir === 'string' &&
+      isAbsolute(row.video) && isAbsolute(row.dir) && Number.isFinite(row.created));
+    return { settings: updateSettings({ ...initial, uiLanguage: 'ko' }, saved.settings), history: recentHistory(rows) };
   } catch (error) {
     if (error.code !== 'ENOENT') throw new Error('설정 파일을 읽지 못했습니다. 원본을 유지합니다: ' + file);
     return { settings: initial, history: [] };

@@ -1,80 +1,116 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ReproClip — 버그 재현 화면 녹화</title>
-  <meta name="description" content="버그를 재현하며 화면을 녹화하면 ReproClip이 주요 장면을 골라 OpenCode에 붙여넣을 분석 요청문을 만듭니다. macOS와 Windows용 데스크톱 앱.">
+  <title>ReproClip — Screen recording for bug reports</title>
+  <meta name="description" content="Record a bug on macOS or Windows. Turn screen changes into timestamped frames and an analysis prompt for OpenCode.">
   <link rel="icon" href="./icon.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./site.js"></script>
 </head>
 <body>
-<a class="skip" href="#main" data-en="Skip to downloads">다운로드로 건너뛰기</a>
+<a class="skip" href="#downloads" data-ko="다운로드로 건너뛰기">Skip to downloads</a>
 <header>
   <a class="brand" href="./"><img src="./icon.png" width="38" height="38" alt="">ReproClip</a>
-  <nav><a href="#features" data-en="Features">기능</a><a href="#install" data-en="Installation">설치 방법</a><a href="#faq" data-en="FAQ">자주 묻는 질문</a></nav>
+  <nav><a href="#demo" data-ko="체험">Try it</a><a href="#features" data-ko="기능">Features</a><a href="#install" data-ko="설치 방법">Installation</a><a href="#faq" data-ko="자주 묻는 질문">FAQ</a></nav>
   <div class="tools">
-    <button id="language" lang="en">English</button>
-    <label><span class="sr" data-en="Theme">테마</span><select id="theme"><option value="system" data-en="System">시스템</option><option value="light" data-en="Light">라이트</option><option value="dark" data-en="Dark">다크</option></select></label>
+    <a class="star" href="https://github.com/DavidJeonKr/reproclip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.5 7 .9-5.1 5 .9 7L12 18l-6.3 3.4 1-7-5-5 7.1-.9Z"/></svg><span data-ko="GitHub 스타">Star on GitHub</span></a>
+    <button id="language" lang="ko">KO</button>
+    <label><span class="sr" data-ko="테마">Theme</span><select id="theme"><option value="system" data-ko="시스템">System</option><option value="light" data-ko="라이트">Light</option><option value="dark" data-ko="다크">Dark</option></select></label>
   </div>
 </header>
 <main id="main">
   <section class="hero">
     <div class="intro">
-      <h1><span data-en="Record the bug.">버그는 녹화로,</span> <span data-en="Ask OpenCode.">분석은 OpenCode로.</span></h1>
-      <p data-en="Show what went wrong in up to 120 seconds. ReproClip picks key frames and copies an analysis prompt for you to paste into OpenCode.">최대 120초 동안 버그를 재현해 보세요. ReproClip이 주요 장면을 골라 OpenCode에 붙여넣을 분석 요청문을 복사해 둡니다.</p>
-      <div class="download-title"><strong data-en="Download ReproClip">ReproClip 다운로드</strong><span id="version"></span></div>
+      <h1><span data-ko="버그는 녹화로,">Record the bug.</span> <span data-ko="분석은 OpenCode로.">Ask OpenCode.</span></h1>
+      <p data-ko="버그를 재현하며 최대 120초까지 녹화하세요. ReproClip이 변화가 큰 장면을 골라 OpenCode에 붙여넣을 분석 요청문을 만듭니다.">Record up to 120 seconds of your screen. ReproClip picks the key frames and writes a prompt you can paste into OpenCode.</p>
+    </div>
+    <div id="demo" class="player" role="group" aria-labelledby="demo-title">
+      <div class="controls">
+        <strong id="demo-title" data-ko="녹화 시뮬레이션">Recording simulation</strong>
+        <button id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z"/></svg><span id="action">Play</span></button>
+        <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg><span data-ko="처음부터">Reset</span></button>
+      </div>
+      <div class="stage" data-scene="0">
+        <svg class="defs" aria-hidden="true"><defs>
+          <linearGradient id="canvas" x2="1" y2=".35"><stop stop-color="#890729"/><stop offset=".1" stop-color="#ef2442"/><stop offset=".25" stop-color="#ff514c"/><stop offset=".56" stop-color="#ef1e3d"/><stop offset=".82" stop-color="#d40e38"/><stop offset="1" stop-color="#8c0727"/></linearGradient>
+          <linearGradient id="strap"><stop stop-color="#77082b"/><stop offset=".45" stop-color="#ff3641"/><stop offset="1" stop-color="#a50a2b"/></linearGradient>
+          <pattern id="weave" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0h1v1H0zM1 1h1v1H1z" fill="#5e122d" opacity=".15"/></pattern>
+          <symbol id="bag" viewBox="0 0 200 210" stroke="none">
+            <ellipse cx="97" cy="192" rx="77" ry="7" fill="#581632" opacity=".21"/>
+            <path d="M64 86Q58 12 91 14T120 80" fill="none" stroke="#9b0c2d" stroke-width="10"/>
+            <path d="M21 71L52 60 178 72 157 86Z" fill="#680726"/>
+            <path d="M21 71L38 86 54 182 38 192 27 184Z" fill="#800722"/>
+            <path d="M21 71Q94 85 178 72L166 184Q165 190 156 192Q91 199 38 192Z" fill="url(#canvas)"/>
+            <path d="M21 71Q94 85 178 72L166 184Q165 190 156 192Q91 199 38 192Z" fill="url(#weave)"/>
+            <path d="M25 84Q90 98 176 85M39 185Q94 193 164 184" stroke="#710025" opacity=".4" stroke-dasharray="2 1"/>
+            <path d="M67 103Q56 17 99 18Q142 16 133 103" stroke="url(#strap)" stroke-width="11"/>
+            <path d="M63 80l8 21m-9 0 9-19m58 0 8 19m-9 0 9-21" stroke="#ff857c" stroke-width=".8"/>
+            <g fill="ivory" transform="translate(100 139)"><ellipse rx="6" ry="17"/><ellipse rx="6" ry="17" transform="rotate(60)"/><ellipse rx="6" ry="17" transform="rotate(120)"/><circle r="4" fill="#e61735"/></g>
+          </symbol>
+          <symbol id="basket" viewBox="0 0 24 24"><path d="M2 4h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></symbol>
+        </defs></svg>
+        <div class="shop">
+          <div class="shop-head"><b>Forma</b><span class="cart"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#basket"/></svg><span class="sr" data-ko="장바구니">Cart</span><b id="count">0</b></span></div>
+          <div class="product">
+            <svg class="photo" aria-hidden="true"><use href="#bag"/></svg>
+            <div><strong data-ko="데일리 토트백">Daily Tote</strong><span data-ko="체리 레드">Cherry red</span><b>$48</b>
+              <button id="add" data-ko="장바구니 담기" disabled>Add to cart</button>
+            </div>
+          </div>
+        </div>
+        <div class="recorder"><button id="record">Record</button><span id="time">00:00.00</span><span class="ticks" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-8v12m4-16v20m4-15v10m4-7v4"/></svg></div>
+        <div class="result" hidden>
+          <div class="frames">
+            <div><time>1.50s</time><svg aria-hidden="true"><use href="#bag"/></svg><span class="cart"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#basket"/></svg>0</span></div>
+            <div><time>1.75s</time><svg aria-hidden="true"><use href="#bag"/></svg><span class="cart"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#basket"/></svg>2</span></div>
+          </div>
+          <div class="terminal"><strong>OpenCode</strong><button id="paste"><span data-ko="붙여넣기">Paste prompt</span><kbd></kbd></button>
+            <div id="prompt" tabindex="0" hidden data-ko="로컬 클립 폴더의 이미지를 시간순으로 읽고 재현 동작, 예상과 다른 결과, 발생 시간대를 한국어로 설명해 줘. 파일 변경 없이 분석만 해 줘.">Read the frames in the local clip folder in order. Describe the steps, unexpected result and timing. Analyze only. Don’t edit files.</div>
+          </div>
+        </div>
+        <svg class="pointer" aria-hidden="true" viewBox="0 0 30 35"><path d="M3 2L5 28L12 21L18 32L24 29L18 18L28 17Z"/></svg>
+      </div>
+      <div id="caption" role="status">Press Record to try the cart bug.</div>
+      <small data-ko="이 데모는 화면을 녹화하거나 클립보드를 사용하지 않습니다.">No screen capture or clipboard access in this demo.</small>
+    </div>
+    <div id="downloads">
+      <div class="download-title"><strong data-ko="ReproClip 다운로드">Download ReproClip</strong><span id="version"></span> <span id="app-language" hidden></span></div>
       <div class="downloads">
         <a id="mac" href="https://github.com/DavidJeonKr/reproclip/releases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM1 20h22"/></svg><span><strong>macOS</strong><small>Apple Silicon</small></span><svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M4 20h16"/></svg></a>
         <a id="win" href="https://github.com/DavidJeonKr/reproclip/releases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20v14H2zM12 17v4m-4 0h8"/></svg><span><strong>Windows</strong><small>x64</small></span><svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M4 20h16"/></svg></a>
       </div>
-      <div class="release"><span id="fallback" data-en="Choose a download on GitHub Releases.">GitHub Releases에서 다운로드 파일을 선택하세요.</span><a href="#checks" hidden data-en="Verify files (SHA-256)">파일 확인 (SHA-256)</a><a href="#install" data-en="Signing and security warnings">설치 전 서명 및 보안 경고 안내</a></div>
-    </div>
-    <div class="player">
-      <button class="stage" aria-labelledby="action" data-scene="0">
-        <span aria-hidden="true" class="art">
-          <img src="./recorder.png" alt="" class="app">
-          <span class="window bug"><b data-en="Project settings">프로젝트 설정</b><span data-en="Project name">프로젝트 이름</span><span class="input">Springboard</span><span class="save" data-en="Save">저장</span><span class="error" data-en="Save failed. Try again.">저장에 실패했습니다. 다시 시도하세요.</span></span>
-          <span class="rec" data-en="Stop recording">녹화 중지</span>
-          <span class="window terminal"><b>OpenCode</b><span class="paste" data-en="Read the frames in the local clip folder in order. Describe the steps, the unexpected result and when it happened. Analyze only; do not edit files.">로컬 폴더의 이미지를 시간순으로 읽고 재현 동작, 예상과 다른 결과, 발생 시간대를 한국어로 짧게 설명해 줘. 파일 변경 없이 분석만 해 줘.</span><span class="keys" data-en="Paste prompt">요청문 붙여넣기</span></span>
-          <svg class="pointer" viewBox="0 0 30 35"><path d="M3 2L5 28L12 21L18 32L24 29L18 18L28 17Z"/></svg>
-        </span>
-      </button>
-      <div class="controls">
-        <button id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z"/></svg><span id="action">시연 재생</span></button>
-        <button class="step" data-en="Record">녹화 시작</button><button class="step" data-en="Reproduce">버그 재현</button><button class="step" data-en="Paste">붙여넣기</button>
-      </div>
-      <span id="caption" role="status" class="sr"></span>
+      <div class="release"><span id="fallback" data-ko="GitHub Releases에서 다운로드 파일을 선택하세요.">Downloads via GitHub Releases.</span><a href="#checks" hidden data-ko="파일 확인 (SHA-256)">Verify files (SHA-256)</a><a href="#install" data-ko="설치 전 보안 경고">Security warnings</a></div>
     </div>
   </section>
   <section id="features">
-    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5q-2 0-2 2v3m13-5h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><h2 data-en="Record your steps">클릭과 단축키까지 녹화</h2><p data-en="Show mouse clicks and key combinations on screen. Turn on your mic to narrate as you go.">마우스 클릭과 조합키를 화면에 표시할 수 있어요. 마이크를 켜면 설명도 함께 녹음됩니다.</p></article>
-    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h15v14H7zM3 17V3h15M7 17l5-5 4 4 2-2 4 4"/></svg><h2 data-en="Find the key frames">변화가 큰 장면 자동 추출</h2><p data-en="ReproClip selects up to 12 frames from a recording or an existing MP4, including the first and last frames.">새 녹화나 기존 MP4에서 첫 장면과 마지막 장면을 포함해 최대 12장의 이미지를 골라냅니다.</p></article>
-    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-8v12m4-16v20m4-15v10m4-7v4"/></svg><h2 data-en="Transcribe on your device">내 컴퓨터에서 음성 전사</h2><p data-en="Convert Korean or English speech to text locally. The prompt tells OpenCode to consult the transcript alongside the frames.">한국어나 영어 음성을 텍스트로 바꿉니다. OpenCode가 이미지와 함께 전사도 참고하도록 요청문에 담아요.</p></article>
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5q-2 0-2 2v3m13-5h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><h2 data-ko="클릭과 단축키까지 녹화">Record your steps</h2><p data-ko="마우스 클릭과 조합키를 화면에 표시할 수 있어요. 마이크를 켜면 설명도 함께 녹음됩니다.">Show mouse clicks and key combinations on screen. Turn on your mic to narrate as you go.</p></article>
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h15v14H7zM3 17V3h15M7 17l5-5 4 4 2-2 4 4"/></svg><h2 data-ko="변화가 큰 장면 자동 추출">Find the key frames</h2><p data-ko="새 녹화나 기존 MP4에서 첫 장면과 마지막 장면을 포함해 최대 12장의 이미지를 골라냅니다.">ReproClip selects up to 12 frames from a recording or an existing MP4, including the first and last frames.</p></article>
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-8v12m4-16v20m4-15v10m4-7v4"/></svg><h2 data-ko="내 컴퓨터에서 음성 전사">Transcribe on your device</h2><p data-ko="한국어나 영어 음성을 텍스트로 바꿉니다. OpenCode가 이미지와 함께 전사도 참고하도록 요청문에 담아요.">Convert Korean or English speech to text locally. The prompt tells OpenCode to consult the transcript alongside the frames.</p></article>
   </section>
   <section id="install" class="split">
-    <h2 data-en="Installation">설치 방법</h2>
+    <h2 data-ko="설치 방법">Installation</h2>
     <div>
-      <p class="notice" data-en="This early build lacks Apple notarization and Windows code signing. Your system may warn you or block installation. Do not bypass security checks. After an update, macOS may ask for screen recording permission again.">초기 배포판은 Apple 공증과 Windows 코드 서명이 없어 경고가 뜨거나 설치가 차단될 수 있습니다. 보안 기능을 우회하지 마세요. macOS에서는 업데이트 후 화면 기록 권한이 다시 필요할 수 있습니다.</p>
-      <details id="checks" hidden><summary data-en="Verify your download (SHA-256)">다운로드 파일 확인 (SHA-256)</summary><p data-en="Compare the file’s SHA-256 checksum with the value below before opening it. If they differ, do not install.">파일을 열기 전에 SHA-256 체크섬을 아래 값과 비교하세요. 다르면 설치하지 마세요.</p><div id="hashes"></div></details>
+      <p class="notice" data-ko="초기 배포판은 Apple 공증과 Windows 코드 서명이 없어 경고가 뜨거나 설치가 차단될 수 있습니다. 보안 기능을 우회하지 마세요. macOS에서는 업데이트 후 화면 기록 권한이 다시 필요할 수 있습니다.">This early build lacks Apple notarization and Windows code signing. Your system may warn you or block installation. Do not bypass security checks. After an update, macOS may ask for screen recording permission again.</p>
+      <details id="checks" hidden><summary data-ko="다운로드 파일 확인 (SHA-256)">Verify your download (SHA-256)</summary><p data-ko="파일을 열기 전에 SHA-256 체크섬을 아래 값과 비교하세요. 다르면 설치하지 마세요.">Compare the file’s SHA-256 checksum with the value below before opening it. If they differ, do not install.</p><div id="hashes"></div></details>
       <h3>macOS · Apple Silicon</h3>
-      <ol><li data-en="Open ReproClip.dmg and drag ReproClip to Applications.">ReproClip.dmg를 열고 ReproClip을 응용 프로그램 폴더로 옮기세요.</li><li data-en="Launch the app and allow screen recording in System Settings → Privacy & Security. Grant microphone access only if you plan to narrate.">앱을 실행하고 시스템 설정 → 개인정보 보호 및 보안에서 화면 녹화를 허용하세요. 음성 설명을 녹음할 때만 마이크 권한이 필요합니다.</li></ol>
+      <ol><li data-ko="ReproClip.dmg를 열고 ReproClip을 응용 프로그램 폴더로 옮기세요.">Open ReproClip.dmg and drag ReproClip to Applications.</li><li data-ko="앱을 실행하고 시스템 설정 → 개인정보 보호 및 보안에서 화면 녹화를 허용하세요. 음성 설명을 녹음할 때만 마이크 권한이 필요합니다.">Launch the app and allow screen recording in System Settings → Privacy & Security. Grant microphone access only if you plan to narrate.</li></ol>
       <h3>Windows · x64</h3>
-      <ol><li data-en="Run ReproClip-Setup.exe and follow the installer’s instructions.">ReproClip-Setup.exe를 실행하고 설치 안내를 따르세요.</li><li data-en="Open ReproClip, select the display to capture and check your audio settings.">ReproClip을 열고 녹화할 화면과 오디오 설정을 확인하세요.</li></ol>
-      <p data-en="The app has a Korean interface. On first use, confirm the FFmpeg download from ImageIO on GitHub. After verification, press Record again to start capturing.">앱 화면은 한국어로 제공됩니다. 처음에는 GitHub의 ImageIO 저장소에서 FFmpeg를 내려받도록 승인해 주세요. 파일 검증이 끝나면 녹화 시작을 다시 누르세요.</p>
+      <ol><li data-ko="ReproClip-Setup.exe를 실행하고 설치 안내를 따르세요.">Run ReproClip-Setup.exe and follow the installer’s instructions.</li><li data-ko="ReproClip을 열고 녹화할 화면과 오디오 설정을 확인하세요.">Open ReproClip, select the display to capture and check your audio settings.</li></ol>
+      <p data-ko="처음에는 GitHub의 ImageIO 저장소에서 FFmpeg를 내려받도록 승인해 주세요. 파일 검증이 끝나면 녹화 시작을 다시 누르세요.">On first use, confirm the FFmpeg download from ImageIO on GitHub. After verification, press Record again to start capturing.</p>
     </div>
   </section>
   <section id="faq" class="split">
-    <h2 data-en="Frequently asked questions">자주 묻는 질문</h2>
+    <h2 data-ko="자주 묻는 질문">Frequently asked questions</h2>
     <div>
-      <details><summary data-en="How do I use the recording in OpenCode?">OpenCode에는 어떻게 전달하나요?</summary><p data-en="Stop recording and wait for processing to finish. With the default copy setting, paste the prompt into OpenCode on the same computer. Check the paths and content before submitting. OpenCode needs access to the clip folder.">녹화를 중지하고 처리가 끝나면 기본 설정에서 요청문이 자동 복사됩니다. 같은 컴퓨터의 OpenCode에 붙여넣고 경로와 내용을 확인한 뒤 보내세요. OpenCode에서 해당 클립 폴더를 읽을 수 있어야 합니다.</p></details>
-      <details><summary data-en="Can I change the recording shortcut?">녹화 단축키를 바꿀 수 있나요?</summary><p data-en="Yes. Defaults are Control + Option + Command + R on macOS and Ctrl + Alt + Shift + R on Windows. Change them in Settings → General.">기본 단축키는 macOS에서 Control + Option + Command + R, Windows에서 Ctrl + Alt + Shift + R입니다. 설정 → 일반에서 바꿀 수 있어요.</p></details>
-      <details><summary data-en="Do I need an internet connection?">인터넷 연결이 필요한가요?</summary><p data-en="Yes, to download FFmpeg on first use and a Whisper model from Hugging Face the first time you transcribe audio. Recording and transcription run locally. An external AI service may also require a connection.">처음 FFmpeg를 받을 때와 음성 전사를 위해 Hugging Face에서 Whisper 모델을 처음 받을 때 필요해요. 녹화와 전사는 내 컴퓨터에서 처리합니다. 외부 AI 서비스를 이용할 때는 별도로 연결이 필요할 수 있어요.</p></details>
+      <details><summary data-ko="OpenCode에는 어떻게 전달하나요?">How do I use the recording in OpenCode?</summary><p data-ko="녹화를 중지하고 처리가 끝나면 기본 설정에서 요청문이 자동 복사됩니다. 같은 컴퓨터의 OpenCode에 붙여넣고 경로와 내용을 확인한 뒤 보내세요. OpenCode에서 해당 클립 폴더를 읽을 수 있어야 합니다.">Stop recording and wait for processing to finish. With the default copy setting, paste the prompt into OpenCode on the same computer. Check the paths and content before submitting. OpenCode needs access to the clip folder.</p></details>
+      <details><summary data-ko="녹화 단축키를 바꿀 수 있나요?">Can I change the recording shortcut?</summary><p data-ko="기본 단축키는 macOS에서 Control + Option + Command + R, Windows에서 Ctrl + Alt + Shift + R입니다. 설정 → 일반에서 바꿀 수 있어요.">Yes. Defaults are Control + Option + Command + R on macOS and Ctrl + Alt + Shift + R on Windows. Change them in Settings → General.</p></details>
+      <details><summary data-ko="인터넷 연결이 필요한가요?">Do I need an internet connection?</summary><p data-ko="처음 FFmpeg를 받을 때와 음성 전사를 위해 Hugging Face에서 Whisper 모델을 처음 받을 때 필요해요. 녹화와 전사는 내 컴퓨터에서 처리합니다. 외부 AI 서비스를 이용할 때는 별도로 연결이 필요할 수 있어요.">Yes, to download FFmpeg on first use and a Whisper model from Hugging Face the first time you transcribe audio. Recording and transcription run locally. An external AI service may also require a connection.</p></details>
     </div>
   </section>
-  <section id="privacy" class="split"><h2 data-en="Privacy">개인정보</h2><div><p data-en="Recordings, frames and transcripts stay on your computer. When you submit a prompt to an AI tool, that tool may send the prompt and local content it reads to an external provider. Check for sensitive information before sharing.">녹화 영상과 이미지, 전사 파일은 내 컴퓨터에 저장됩니다. AI 도구에 요청을 보내면 요청문과 도구가 읽은 로컬 자료가 외부 서비스에 전달될 수 있습니다. 공유 전에 민감한 정보가 없는지 확인하세요.</p><p data-en="This page remembers your language and theme in this browser and uses no analytics scripts.">이 페이지는 언어와 테마 선택을 브라우저에 저장하며 분석 스크립트를 사용하지 않습니다.</p></div></section>
+  <section id="privacy" class="split"><h2 data-ko="개인정보">Privacy</h2><div><p data-ko="녹화 영상과 이미지, 전사 파일은 내 컴퓨터에 저장됩니다. AI 도구에 요청을 보내면 요청문과 도구가 읽은 로컬 자료가 외부 서비스에 전달될 수 있습니다. 공유 전에 민감한 정보가 없는지 확인하세요.">Recordings, frames and transcripts stay on your computer. When you submit a prompt to an AI tool, that tool may send the prompt and local content it reads to an external provider. Check for sensitive information before sharing.</p><p data-ko="이 페이지는 언어와 테마 선택을 브라우저에 저장하며 분석 스크립트를 사용하지 않습니다.">This page remembers your language and theme in this browser and uses no analytics scripts.</p></div></section>
 </main>
-<footer><strong>ReproClip</strong><a href="#privacy" data-en="Privacy">개인정보</a><a href="https://github.com/DavidJeonKr/reproclip/releases" data-en="Release notes">변경 기록</a><a href="https://github.com/DavidJeonKr/reproclip/issues" data-en="Issues">이슈</a><a href="https://github.com/DavidJeonKr/reproclip">GitHub</a></footer>
+<footer><strong>ReproClip</strong><a href="#privacy" data-ko="개인정보">Privacy</a><a href="https://github.com/DavidJeonKr/reproclip/releases" data-ko="변경 기록">Release notes</a><a href="https://github.com/DavidJeonKr/reproclip/issues" data-ko="이슈">Issues</a><a href="https://github.com/DavidJeonKr/reproclip">GitHub</a></footer>
 </body>
 </html>

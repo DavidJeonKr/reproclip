@@ -6,12 +6,14 @@ import { pathToFileURL } from 'node:url';
 
 const names = ['ReproClip.dmg', 'ReproClip-Setup.exe'];
 const releases = 'repos/DavidJeonKr/reproclip/releases';
-const notes = `한국어 UI로 최대 120초까지 화면을 녹화합니다. 첫 사용 시 FFmpeg 다운로드에 동의해야 합니다.
+const notes = `Record up to 120 seconds and paste a prompt with timestamped evidence into OpenCode. Choose English or Korean in General settings. On first use, approve the FFmpeg download, then press Record again.
 
-- Apple Silicon Mac: ReproClip.dmg (개발자 인증서 서명 및 Apple 공증 없음)
-- Windows x64: ReproClip-Setup.exe (코드 서명 없음)
+- Apple Silicon Mac: ReproClip.dmg (no Developer ID signature or Apple notarization)
+- Windows x64: ReproClip-Setup.exe (unsigned)
 
-설치 전 SHA256SUMS.txt와 다운로드한 파일의 SHA-256을 비교하세요.`;
+Check your download against SHA256SUMS.txt before installing. Your operating system may block these early builds.
+
+Upgrading from v0.1.0? Existing profiles keep Korean. To switch to English, open 설정 → 일반 → 앱 언어. Back up settings.json before upgrading if you plan to roll back: v0.1.0 cannot read settings saved by v0.2.0.`;
 
 export function checkTag(tag, version) {
   assert.match(tag, /^v\d+\.\d+\.\d+$/);

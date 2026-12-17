@@ -25,9 +25,9 @@ module.exports = {
   mac: {
     target: 'dmg', category: 'public.app-category.utilities', identity: null,
     extendInfo: {
-      NSMicrophoneUsageDescription: '마이크를 켜면 녹화에 설명을 함께 담습니다.',
-      NSAudioCaptureUsageDescription: '시스템 소리를 켜면 재생 중인 오디오도 녹화합니다.',
-      NSScreenCaptureUsageDescription: '선택한 디스플레이의 화면을 녹화합니다.',
+      NSMicrophoneUsageDescription: 'Record your narration when the microphone is on.\n마이크를 켜면 녹화에 설명을 함께 담습니다.',
+      NSAudioCaptureUsageDescription: 'Include playback audio when system audio is on.\n시스템 소리를 켜면 재생 중인 오디오도 녹화합니다.',
+      NSScreenCaptureUsageDescription: 'Record the selected display to show how to reproduce a bug.\n버그 재현 과정을 담기 위해 선택한 화면을 녹화합니다.',
     },
   },
   dmg: { artifactName: 'ReproClip.dmg' },

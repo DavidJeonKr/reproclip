@@ -1,7 +1,7 @@
 {
   "name": "reproclip",
-  "version": "0.1.0",
-  "description": "ReproClip 데스크톱 화면 녹화 및 버그 재현 도구",
+  "version": "0.2.0",
+  "description": "Turn a screen recording into timestamped evidence and a prompt for OpenCode.",
   "main": "desktop/main.mjs",
   "private": true,
   "overrides": { "tar": "8.1.9" },
