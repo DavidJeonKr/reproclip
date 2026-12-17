@@ -49,6 +49,7 @@ Get-FileHash .\ReproClip-Setup.exe -Algorithm SHA256
 
 ```sh
 npm ci
+node node_modules/electron/install.js
 npm test
 node --test scripts/release.test.mjs
 npm run smoke
@@ -59,6 +60,6 @@ npm run desktop
 
 `package.json` 버전과 일치하는 `vX.Y.Z` 태그를 푸시하면 GitHub Actions가 두 설치 파일을 빌드·검증하고 릴리스와 다운로드 페이지를 갱신합니다. 기본 브랜치 푸시나 태그를 비워 둔 수동 실행은 홈페이지만 배포합니다.
 
-태그를 푸시했는데 빌드가 시작되지 않았다면 Actions → Release and Pages → Run workflow에서 기본 브랜치를 선택하고 `release_tag`에 기존 태그를 입력합니다. 수동 빌드는 기본 브랜치의 최신 커밋 또는 바로 전 커밋을 가리키는 태그만 허용합니다. 태그를 삭제하거나 다른 커밋으로 옮기지 마세요.
+태그를 푸시했는데 빌드가 시작되지 않았다면 Actions → Release and Pages → Run workflow에서 기본 브랜치를 선택하고 `release_tag`에 기존 태그를 입력합니다. 수동 빌드는 기본 브랜치 이력에 있고 워크플로와 README를 제외한 파일이 최신 커밋과 같은 태그만 허용합니다. 태그를 삭제하거나 다른 커밋으로 옮기지 마세요.
 
 기존 릴리스는 자동으로 덮어쓰지 않습니다. 업로드 중 실패한 경우 GitHub Releases의 초안과 Actions 로그를 대조하고, 해당 태그의 미공개 초안만 정리한 후 재시도하세요. 이미 공개된 경우에는 설치 파일을 교체하지 말고 새 버전을 사용하세요.

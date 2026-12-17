@@ -39,7 +39,7 @@ jobs:
           git merge-base --is-ancestor "$sha" HEAD
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             [[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]]
-            [[ "$sha" == "$GITHUB_SHA" || "$sha" == "$(git rev-parse HEAD^1)" ]]
+            git diff --quiet "$sha" HEAD -- . ':(exclude).github/workflows/**' ':(exclude)README.md'
           else
             [[ "$sha" == "$GITHUB_SHA" ]]
           fi
@@ -48,6 +48,7 @@ jobs:
   build:
     needs: verify
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: macos-15
@@ -73,6 +74,7 @@ jobs:
         run: GITHUB_REF_NAME="$TAG" node scripts/release.mjs check
       - run: node --test scripts/release.test.mjs
       - run: npm ci
+      - run: node node_modules/electron/install.js
       - run: npm test
       - run: npm run package
       - run: node scripts/verify-package.mjs
