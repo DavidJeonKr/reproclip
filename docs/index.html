@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ReproClip — Screen recording for bug reports</title>
-  <meta name="description" content="Record a bug on macOS or Windows. Turn screen changes into timestamped frames and an analysis prompt for OpenCode.">
+  <meta name="description" content="Record a bug on macOS or Windows. Share timestamped screenshots, an optional transcript, and a ready-to-use prompt with your AI assistant.">
   <link rel="icon" href="./icon.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./site.js"></script>
@@ -23,8 +23,8 @@
 <main id="main">
   <section class="hero">
     <div class="intro">
-      <h1><span data-ko="버그는 녹화로,">Record the bug.</span> <span data-ko="분석은 OpenCode로.">Ask OpenCode.</span></h1>
-      <p data-ko="버그를 재현하며 최대 120초까지 녹화하세요. ReproClip이 변화가 큰 장면을 골라 OpenCode에 붙여넣을 분석 요청문을 만듭니다.">Record up to 120 seconds of your screen. ReproClip picks the key frames and writes a prompt you can paste into OpenCode.</p>
+      <h1><span data-ko="버그를 녹화해">Record the bug.</span> <span data-ko="AI에게 보여주세요.">Show your AI.</span></h1>
+      <p data-ko="버그를 재현하는 과정을 최대 2분간 녹화하세요. ReproClip이 화면이 바뀐 전후 장면을 골라 평소 쓰는 AI 도구에 전달할 분석 요청문을 만듭니다.">Record up to two minutes of your screen. ReproClip picks out what changed and prepares screenshots and a prompt for the AI assistant you already use.</p>
     </div>
     <div id="demo" class="player" role="group" aria-labelledby="demo-title">
       <div class="controls">
@@ -66,8 +66,8 @@
             <div><time>1.50s</time><svg aria-hidden="true"><use href="#bag"/></svg><span class="cart"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#basket"/></svg>0</span></div>
             <div><time>1.75s</time><svg aria-hidden="true"><use href="#bag"/></svg><span class="cart"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#basket"/></svg>2</span></div>
           </div>
-          <div class="terminal"><strong>OpenCode</strong><button id="paste"><span data-ko="붙여넣기">Paste prompt</span><kbd></kbd></button>
-            <div id="prompt" tabindex="0" hidden data-ko="로컬 클립 폴더의 이미지를 시간순으로 읽고 재현 동작, 예상과 다른 결과, 발생 시간대를 한국어로 설명해 줘. 파일 변경 없이 분석만 해 줘.">Read the frames in the local clip folder in order. Describe the steps, unexpected result and timing. Analyze only. Don’t edit files.</div>
+          <div class="terminal"><strong data-ko="AI 채팅">AI chat</strong><button id="paste"><span data-ko="붙여넣기">Paste prompt</span><kbd></kbd></button>
+            <div id="prompt" tabindex="0" hidden data-ko="두 장면을 시간순으로 보고 어떤 동작 뒤에 무엇이 달라졌는지, 예상과 다른 결과가 언제 나타났는지 알려 줘. 원인은 추측하지 마.">Compare these screenshots in order. What action led to the unexpected result, and when did it appear? Don’t guess at the cause.</div>
           </div>
         </div>
         <svg class="pointer" aria-hidden="true" viewBox="0 0 30 35"><path d="M3 2L5 28L12 21L18 32L24 29L18 18L28 17Z"/></svg>
@@ -87,7 +87,7 @@
   <section id="features">
     <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5q-2 0-2 2v3m13-5h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><h2 data-ko="클릭과 단축키까지 녹화">Record your steps</h2><p data-ko="마우스 클릭과 조합키를 화면에 표시할 수 있어요. 마이크를 켜면 설명도 함께 녹음됩니다.">Show mouse clicks and key combinations on screen. Turn on your mic to narrate as you go.</p></article>
     <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h15v14H7zM3 17V3h15M7 17l5-5 4 4 2-2 4 4"/></svg><h2 data-ko="변화가 큰 장면 자동 추출">Find the key frames</h2><p data-ko="새 녹화나 기존 MP4에서 첫 장면과 마지막 장면을 포함해 최대 12장의 이미지를 골라냅니다.">ReproClip selects up to 12 frames from a recording or an existing MP4, including the first and last frames.</p></article>
-    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-8v12m4-16v20m4-15v10m4-7v4"/></svg><h2 data-ko="내 컴퓨터에서 음성 전사">Transcribe on your device</h2><p data-ko="한국어나 영어 음성을 텍스트로 바꿉니다. OpenCode가 이미지와 함께 전사도 참고하도록 요청문에 담아요.">Convert Korean or English speech to text locally. The prompt tells OpenCode to consult the transcript alongside the frames.</p></article>
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-8v12m4-16v20m4-15v10m4-7v4"/></svg><h2 data-ko="내 컴퓨터에서 음성 전사">Transcribe on your device</h2><p data-ko="한국어나 영어로 설명하면 내 컴퓨터에서 글로 옮깁니다. 화면만으로는 알기 어려운 내용도 AI에 함께 전달할 수 있어요.">Turn English or Korean narration into text on your device. Share it with the screenshots to explain what you expected to happen.</p></article>
   </section>
   <section id="install" class="split">
     <h2 data-ko="설치 방법">Installation</h2>
@@ -104,7 +104,13 @@
   <section id="faq" class="split">
     <h2 data-ko="자주 묻는 질문">Frequently asked questions</h2>
     <div>
-      <details><summary data-ko="OpenCode에는 어떻게 전달하나요?">How do I use the recording in OpenCode?</summary><p data-ko="녹화를 중지하고 처리가 끝나면 기본 설정에서 요청문이 자동 복사됩니다. 같은 컴퓨터의 OpenCode에 붙여넣고 경로와 내용을 확인한 뒤 보내세요. OpenCode에서 해당 클립 폴더를 읽을 수 있어야 합니다.">Stop recording and wait for processing to finish. With the default copy setting, paste the prompt into OpenCode on the same computer. Check the paths and content before submitting. OpenCode needs access to the clip folder.</p></details>
+      <details>
+        <summary data-ko="사용 중인 AI 도구에 녹화 내용을 어떻게 전달하나요?">How do I share a recording with my AI assistant?</summary>
+        <p data-ko="AI 도구가 내 컴퓨터의 클립 폴더를 읽을 수 있다면 녹화가 끝난 뒤 자동으로 복사된 요청문을 붙여넣으세요. 기본 설정에서는 파일 자체가 아니라 파일 경로가 담긴 요청문이 복사됩니다.">If your assistant can read the clip folder on your computer, paste the prompt ReproClip copies after processing. By default, the prompt includes local file paths, not the files themselves.</p>
+        <p data-ko="웹 채팅처럼 내 파일을 직접 읽을 수 없는 곳에서는 클립 폴더를 열어 필요한 PNG와 음성 전사 파일을 첨부하세요. 영상 입력을 지원한다면 MP4를 대신 보낼 수도 있어요.">If your assistant can’t open local files, attach the relevant PNGs and optional transcript from the clip folder. If it accepts video, you can share the MP4 instead.</p>
+        <p data-ko="텍스트만 받는 도구라면 전사 내용을 붙여넣고 화면에서 무엇이 바뀌었는지 적어 주세요. 어떤 방식이든 보내기 전에 개인정보가 없는지 확인하세요.">For text-only tools, paste the transcript and describe what changed on screen. Check for private information before sharing.</p>
+        <p data-ko="이렇게 물어보세요. “첨부한 자료를 보고 버그를 재현한 순서와 예상과 다른 결과가 나타난 시점을 알려 줘.”">Try asking: “Use the attachments to describe the steps to reproduce the bug and when the unexpected result first appeared.”</p>
+      </details>
       <details><summary data-ko="녹화 단축키를 바꿀 수 있나요?">Can I change the recording shortcut?</summary><p data-ko="기본 단축키는 macOS에서 Control + Option + Command + R, Windows에서 Ctrl + Alt + Shift + R입니다. 설정 → 일반에서 바꿀 수 있어요.">Yes. Defaults are Control + Option + Command + R on macOS and Ctrl + Alt + Shift + R on Windows. Change them in Settings → General.</p></details>
       <details><summary data-ko="인터넷 연결이 필요한가요?">Do I need an internet connection?</summary><p data-ko="처음 FFmpeg를 받을 때와 음성 전사를 위해 Hugging Face에서 Whisper 모델을 처음 받을 때 필요해요. 녹화와 전사는 내 컴퓨터에서 처리합니다. 외부 AI 서비스를 이용할 때는 별도로 연결이 필요할 수 있어요.">Yes, to download FFmpeg on first use and a Whisper model from Hugging Face the first time you transcribe audio. Recording and transcription run locally. An external AI service may also require a connection.</p></details>
     </div>

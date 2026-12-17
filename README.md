@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon.png" width="76" alt=""></p>
 <h1 align="center">ReproClip</h1>
-<p align="center"><strong>Record a bug. Paste the evidence into OpenCode.</strong></p>
+<p align="center"><strong>Record a bug. Show your AI assistant what happened.</strong></p>
 <p align="center">
   <a href="https://davidjeonkr.github.io/reproclip/">Try the interactive demo</a> ·
   <a href="https://github.com/DavidJeonKr/reproclip/releases/latest">Download</a> ·
@@ -9,7 +9,7 @@
 
 One click adds two items to the cart. A screenshot shows the wrong total, but it misses the click that got you there.
 
-ReproClip records up to two minutes of your screen, picks frames around visible changes, and copies a prompt that points OpenCode to the evidence on your computer. Your model needs to understand images, not video.
+ReproClip records up to two minutes of your screen, picks frames around visible changes, and prepares a prompt for your AI assistant. If your assistant can view images but not video, the screenshots give it a timeline of the bug.
 
 <p align="center">
   <a href="https://davidjeonkr.github.io/reproclip/"><img src="docs/recorder.png" width="820" alt="ReproClip v0.2.0 with the record button, audio controls, and recent clips"></a>
@@ -49,7 +49,7 @@ Get-FileHash .\ReproClip-Setup.exe -Algorithm SHA256
 
 1. **Set up once.** Open ReproClip from the menu bar or system tray. On first use, approve the FFmpeg download from ImageIO on GitHub. ReproClip checks the size and SHA-256. Press Record again when it's ready.
 2. **Reproduce the bug.** Grant screen recording permission when prompted. By default, ReproClip captures the display under your pointer. Press the recording shortcut, perform the steps, then press it again. You can also import a local MP4 up to 120 seconds long.
-3. **Review and paste.** Wait for processing to finish. Review the images and optional transcript, then paste the copied prompt into OpenCode on the **same computer**. OpenCode needs permission to read the clip folder. You decide when to send it.
+3. **Review and share.** Check the screenshots and optional transcript. If your AI assistant can read the clip folder, paste the copied prompt. Otherwise, [attach the files it accepts](#choose-what-to-share). You decide when to send them.
 
 | Action | macOS | Windows |
 | --- | --- | --- |
@@ -82,7 +82,10 @@ Each new recording produces `clip.mp4`, up to 12 timestamped PNGs, `prompt.txt`,
 
 ## Choose what to share
 
-- **For OpenCode**, keep the default prompt. For a chat or issue tracker, copy the MP4 file or its path instead. You can also copy both file and prompt, or disable automatic copying. The destination app chooses which clipboard format it accepts.
+- **For a coding agent with local file access**, paste the default prompt. It lists the clip folder and image filenames. The agent needs permission to open those files and a model that can interpret images.
+- **For a chat that can’t open local files**, attach the relevant PNGs and optional `transcript.txt`. Ask: “What steps led to the unexpected result, and when did it first appear?” If the chat accepts video, you can attach the MP4 instead. A local path alone won’t work.
+- **For a text-only assistant**, paste the transcript and describe what changed on screen. The assistant won’t see the recording.
+- **For a teammate or issue tracker**, copy the MP4 file. You can also copy its path, copy both file and prompt, or disable automatic copying. The destination app chooses which clipboard format it accepts.
 - **For a narrated report**, enable the microphone and select Korean or English transcription. The speech language is separate from the interface language. Microphone, system audio, click indicators, and shortcut overlays are off by default.
 - **For small text or fast motion**, adjust the capture settings. The defaults are 1080p, 15 fps, and H.264. Options go up to 4K and 60 fps, with HEVC available. Actual resolution and frame rate depend on the display and device.
 - **For recurring bugs**, pin up to 10 clips in a 50-entry history and copy a single clip as a prompt, file, or path without changing the default.
@@ -100,7 +103,7 @@ Clips go to `ReproClip` in your system's Movies or Videos folder by default. Lea
 
 - **No screen capture on macOS?** Check System Settings → Privacy & Security → Screen & System Audio Recording. You may need to grant access again after updating.
 - **No click or shortcut overlay?** macOS may require Accessibility and Input Monitoring. When enabled, overlays listen for global input during recording. Ordinary typing isn't shown as keystrokes, but text visible on screen is still recorded.
-- **OpenCode can't see the clip?** The default clipboard content is a local instruction, not an upload. Check the path and folder permissions. For a remote agent, transfer only the files you intend to share.
+- **Your assistant can’t see the clip?** Pasting a path doesn’t upload anything. Check folder permissions and whether the assistant runs on the same computer. For a remote agent, transfer only the files you intend to share.
 - **A change is missing?** ReproClip samples frames four times per second and keeps a subset. Check the original MP4 for brief events.
 
 </details>
