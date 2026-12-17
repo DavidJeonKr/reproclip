@@ -4,15 +4,49 @@ on:
   push:
     tags: ['v*']
     branches: [main]
-    paths: ['docs/**']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing release tag (e.g. v0.1.0); leave blank for Pages only'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  verify:
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' &&
+      github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: source
+        env:
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$sha" HEAD
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]]
+            [[ "$sha" == "$GITHUB_SHA" || "$sha" == "$(git rev-parse HEAD^1)" ]]
+          else
+            [[ "$sha" == "$GITHUB_SHA" ]]
+          fi
+          printf 'tag=%s\nsha=%s\n' "$TAG" "$sha" >> "$GITHUB_OUTPUT"
+
   build:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: verify
     strategy:
       matrix:
         include:
@@ -26,13 +60,17 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ needs.verify.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '22.24.0'
           architecture: ${{ matrix.arch }}
           package-manager-cache: false
-      - run: node scripts/release.mjs check
+      - shell: bash
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: GITHUB_REF_NAME="$TAG" node scripts/release.mjs check
       - run: node --test scripts/release.test.mjs
       - run: npm ci
       - run: npm test
@@ -45,14 +83,16 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: build
+    needs: [verify, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency: release-${{ github.ref }}
+    concurrency: release-${{ needs.verify.outputs.tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -63,15 +103,20 @@ jobs:
           pattern: ReproClip*
           merge-multiple: true
           path: dist
-      - run: node scripts/release.mjs publish
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          BUILD_SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          [[ $(git rev-parse --verify "refs/tags/$TAG^{commit}") == "$BUILD_SHA" ]]
+          GITHUB_REF_NAME="$TAG" node scripts/release.mjs publish
 
   deploy:
     needs: publish
     if: >-
       !cancelled() && (needs.publish.result == 'success' ||
-      (github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch))
+      (github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'push' || inputs.release_tag == '')))
     runs-on: ubuntu-latest
     concurrency: github-pages
     permissions:

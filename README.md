@@ -57,6 +57,8 @@ npm run desktop
 
 `npm run package`는 현재 플랫폼의 설치 파일을 `dist/`에 만듭니다. `node scripts/verify-package.mjs`는 임시 폴더로 FFmpeg를 내려받아 합성 영상으로 패키지를 검사합니다. 개발용 CLI와 합성 녹화 테스트가 쓰는 `ffmpeg-static`은 설치본에 포함하지 않습니다. [외부 구성 요소 및 라이선스](THIRD-PARTY.md)를 참고하세요.
 
-`package.json` 버전과 일치하는 `vX.Y.Z` 태그를 푸시하면 GitHub Actions가 두 설치 파일을 빌드·검증하고 릴리스와 다운로드 페이지를 갱신합니다. 기본 브랜치의 `docs/` 변경이나 수동 워크플로 실행은 홈페이지만 배포합니다.
+`package.json` 버전과 일치하는 `vX.Y.Z` 태그를 푸시하면 GitHub Actions가 두 설치 파일을 빌드·검증하고 릴리스와 다운로드 페이지를 갱신합니다. 기본 브랜치 푸시나 태그를 비워 둔 수동 실행은 홈페이지만 배포합니다.
+
+태그를 푸시했는데 빌드가 시작되지 않았다면 Actions → Release and Pages → Run workflow에서 기본 브랜치를 선택하고 `release_tag`에 기존 태그를 입력합니다. 수동 빌드는 기본 브랜치의 최신 커밋 또는 바로 전 커밋을 가리키는 태그만 허용합니다. 태그를 삭제하거나 다른 커밋으로 옮기지 마세요.
 
 기존 릴리스는 자동으로 덮어쓰지 않습니다. 업로드 중 실패한 경우 GitHub Releases의 초안과 Actions 로그를 대조하고, 해당 태그의 미공개 초안만 정리한 후 재시도하세요. 이미 공개된 경우에는 설치 파일을 교체하지 말고 새 버전을 사용하세요.
