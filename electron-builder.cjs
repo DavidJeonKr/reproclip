@@ -1,0 +1,31 @@
+const mac = process.platform === 'darwin';
+module.exports = {
+  appId: 'app.reproclip.desktop', productName: 'ReproClip',
+  npmRebuild: false, asar: true,
+  afterPack: async ({ appOutDir }) => {
+    if (mac) require('node:child_process').execFileSync('/usr/bin/codesign',
+      ['--force', '--deep', '--sign', '-', `${appOutDir}/ReproClip.app`]);
+  },
+  files: [
+    'desktop/**', 'recorder/**', '!**/*.test.mjs', 'ui/index.html', 'ui/bundle.js', 'ui/style.css',
+    'media.mjs', 'clipboard.mjs', '!node_modules/@huggingface/transformers/.cache/**',
+    '!node_modules/onnxruntime-node/bin/**/linux/**',
+    `!node_modules/onnxruntime-node/bin/**/${mac ? 'win32' : 'darwin'}/**`,
+    '!node_modules/uiohook-napi/prebuilds/linux-*/**',
+  ],
+  asarUnpack: ['node_modules/ffmpeg-static/ffmpeg*', 'node_modules/onnxruntime-node/bin/**',
+    'node_modules/uiohook-napi/prebuilds/**', 'node_modules/@img/**'],
+  icon: 'desktop/icon.png',
+  mac: {
+    target: 'dmg', category: 'public.app-category.utilities', identity: null,
+    extendInfo: {
+      NSMicrophoneUsageDescription: '마이크를 켜면 녹화에 설명을 함께 담습니다.',
+      NSAudioCaptureUsageDescription: '시스템 소리를 켜면 재생 중인 오디오도 녹화합니다.',
+      NSScreenCaptureUsageDescription: '선택한 디스플레이의 화면을 녹화합니다.',
+    },
+  },
+  dmg: { artifactName: 'ReproClip.dmg' },
+  win: { target: 'nsis' },
+  nsis: { artifactName: 'ReproClip-Setup.exe', oneClick: false, perMachine: false, allowElevation: false,
+    allowToChangeInstallationDirectory: true, createDesktopShortcut: true, runAfterFinish: true },
+};

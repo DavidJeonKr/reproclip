@@ -1,0 +1,253 @@
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, shell, Tray } from 'electron';
+import { mkdir, mkdtemp, readFile, stat, unlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { defaults, load, save, shortcutNames, shortcutAllowed, updateSettings } from './settings.mjs';
+import { capture } from './session.mjs';
+import { analysisPrompt, encode, extract, transcribe } from '../media.mjs';
+import { copy } from '../clipboard.mjs';
+
+const mac = process.platform === 'darwin';
+const file = join(app.getPath('userData'), 'settings.json');
+const root = app.getAppPath();
+let win, tray, idleIcon, activeIcon, settings, history, controller;
+let quitting = false, busy = false, phase = 'idle', elapsed = 0, bytes = 0, message = '';
+const actions = ['toggle', 'recopy', 'folder'];
+
+function snapshot() {
+  return { platform: process.platform, phase, elapsed, bytes, message, settings,
+    displays: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), label: d.label || `화면 ${i + 1}` })),
+    history: history.map(({ dir, video, ...row }) => row) };
+}
+
+function publish(tick = false) {
+  if (!win || win.isDestroyed() || quitting) return;
+  win.webContents.send('state', snapshot());
+  const live = phase === 'recording';
+  const idle = phase === 'idle';
+  const clock = [Math.floor(elapsed / 60), elapsed % 60].map(n => String(n).padStart(2, '0')).join(':');
+  const status = live ? `${clock}  ${(bytes / 1048576).toFixed(1)} MB` : '';
+  if (mac) tray.setTitle(status);
+  tray.setToolTip(`ReproClip ${status || message}`.slice(0, 110));
+  if (tick) return;
+  tray.setImage(live ? activeIcon : idleIcon);
+  const item = (name, label, index, enabled) => ({ label, enabled, accelerator: settings[shortcutNames[index]],
+    registerAccelerator: false, click: () => dispatch(name) });
+  tray.setContextMenu(Menu.buildFromTemplate([
+    item('toggle', live ? '녹화 중지' : idle ? '녹화 시작' : '처리 중…', 0, live || idle),
+    item('recopy', '최근 클립 다시 복사', 1, idle && history.length > 0),
+    item('folder', '저장 폴더 열기', 2, true), { type: 'separator' },
+    ...Object.entries({ mic: '마이크', systemAudio: '시스템 소리', clicks: '마우스 클릭 표시', keys: '조합키 표시' }).map(([key, label]) =>
+      ({ type: 'checkbox', checked: settings[key], label, enabled: idle, click: () => dispatch('settings', { [key]: !settings[key] }) })),
+    { type: 'separator' }, { label: '녹화 기록 및 설정…', click: show },
+    { label: '종료', enabled: idle, click: () => dispatch('quit') },
+  ]));
+}
+
+function show() {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function inform(text, error = false) {
+  message = text;
+  publish();
+  if (phase === 'starting' || phase === 'recording') return;
+  if (error) show();
+  if (settings.notify && !win.isVisible() && Notification.isSupported()) {
+    const notice = new Notification({ title: 'ReproClip', body: text });
+    notice.on('click', show);
+    notice.show();
+  }
+}
+
+function register(config) {
+  globalShortcut.unregisterAll();
+  for (const [i, key] of shortcutNames.entries()) {
+    if (!globalShortcut.register(config[key], () => {
+      if (shortcutAllowed(phase, actions[i])) dispatch(actions[i]);
+    })) {
+      globalShortcut.unregisterAll();
+      throw new Error(`단축키 ${config[key]} 등록 실패. 일반 설정에서 다른 조합을 지정하세요.`);
+    }
+  }
+}
+
+async function configure(patch) {
+  const next = updateSettings(settings, patch);
+  const hotkeys = shortcutNames.some(key => next[key] !== settings[key]);
+  const launch = next.launch !== settings.launch;
+  const setLaunch = openAtLogin => app.setLoginItemSettings({ openAtLogin, args: mac ? [] : ['--background'] });
+  try {
+    if (hotkeys) register(next);
+    if (launch) setLaunch(next.launch);
+    await save(file, next, history);
+  } catch (error) {
+    if (launch) setLaunch(settings.launch);
+    if (hotkeys) register(settings);
+    throw error;
+  }
+  settings = next;
+  message = '';
+  publish();
+}
+
+async function copyResult(row, mode) {
+  if (!row) throw new Error('다시 복사할 녹화가 없습니다.');
+  if (mode === 'none') return '저장 완료 · 자동 복사 꺼짐';
+  if (mode !== 'prompt' && !(await stat(row.video)).isFile()) throw new Error('영상 파일을 찾지 못했습니다.');
+  const text = ['auto', 'prompt'].includes(mode) ? await readFile(join(row.dir, 'prompt.txt'), 'utf8') : '';
+  if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(text + row.video) || text.length > 12000) throw new Error('안전하게 복사할 수 없는 경로 또는 요청문입니다.');
+  try { copy(mode, row.video, text); } catch { throw new Error('복사하지 못했습니다. 최근 녹화에서 다시 복사해 주세요.'); }
+  return { prompt: '요청문을 복사했습니다. OpenCode에 붙여넣으세요.', auto: '영상 파일과 요청문을 복사했습니다.',
+    file: '영상 파일을 복사했습니다.', path: '영상 경로를 복사했습니다.' }[mode];
+}
+
+async function run(input) {
+  let timer, raw;
+  elapsed = bytes = 0;
+  phase = input ? 'processing' : 'starting';
+  message = input ? '장면을 추출하는 중입니다.' : '화면 기록 권한을 확인해 주세요.';
+  publish();
+  try {
+    await mkdir(settings.folder, { recursive: true, mode: 0o700 });
+    const dir = await mkdtemp(join(settings.folder, new Date().toISOString().replaceAll(':', '-') + '-'));
+    const video = input || join(dir, 'clip.mp4');
+    const created = Date.now();
+    if (!input) {
+      raw = join(dir, 'capture.webm');
+      controller = new AbortController();
+      win.hide();
+      await capture(settings, raw, () => {
+        phase = 'recording';
+        message = '녹화 중 · 같은 단축키로 중지하세요.';
+        const start = Date.now();
+        publish();
+        timer = setInterval(() => { elapsed = Math.floor((Date.now() - start) / 1000); publish(true); }, 500);
+      }, count => { bytes = count; }, controller.signal);
+      clearInterval(timer);
+      phase = 'processing';
+      message = 'MP4 변환 및 주요 장면 추출 중…';
+      publish();
+      await encode(raw, video, settings);
+      await unlink(raw);
+      raw = undefined;
+    }
+    const frames = await extract(video, dir);
+    let transcript = false, warning = '';
+    if (settings.transcribe && (settings.mic || settings.systemAudio || input)) {
+      message = '음성 전사 중 · 처음에는 모델을 내려받습니다.';
+      publish();
+      try {
+        await transcribe(video, dir, settings.language, join(app.getPath('userData'), 'models'));
+        transcript = true;
+      } catch { warning = '음성이 없거나 전사에 실패해 이미지만 사용합니다. '; }
+    }
+    const prompt = analysisPrompt(dir, frames, transcript, settings.prompt);
+    await writeFile(join(dir, 'prompt.txt'), prompt, { flag: 'wx' });
+    const row = { id: randomUUID(), dir, video, created, bytes: (await stat(video)).size, frames: frames.length, transcript };
+    history = [row, ...history].slice(0, 50);
+    await save(file, settings, history);
+    inform(warning + await copyResult(row, settings.copy));
+  } catch (error) {
+    clearInterval(timer);
+    const saved = raw && await stat(raw).catch(() => null);
+    phase = 'idle';
+    inform(error.message.slice(0, 350) + (saved?.size ? `\n복구용 녹화 원본: ${raw}` : ''), true);
+  } finally {
+    clearInterval(timer);
+    controller = undefined;
+    phase = 'idle';
+    elapsed = bytes = 0;
+    publish();
+  }
+}
+
+async function action(name, value) {
+  if (name === 'toggle' && phase === 'recording') {
+    controller.abort();
+    return;
+  }
+  const row = value === undefined ? history[0] : history.find(r => r.id === value);
+  if (name === 'folder' || name === 'reveal') {
+    if (name === 'reveal' && !row) throw new Error('녹화 기록을 찾지 못했습니다.');
+    if (name === 'folder') await mkdir(settings.folder, { recursive: true });
+    const folder = name === 'folder' ? settings.folder : row.dir;
+    if (!(await stat(folder)).isDirectory()) throw new Error('폴더가 없습니다.');
+    const error = await shell.openPath(folder);
+    if (error) throw new Error(error);
+    return;
+  }
+  if (phase !== 'idle') throw new Error('녹화나 처리가 끝난 후 다시 시도하세요.');
+  if (name === 'toggle') void run();
+  else if (name === 'settings') {
+    if (value && Object.hasOwn(value, 'folder')) throw new Error('폴더 선택 창을 사용하세요.');
+    await configure(value);
+  } else if (name === 'recopy') inform(await copyResult(row, settings.copy === 'none' ? 'prompt' : settings.copy));
+  else if (name === 'quit') setImmediate(() => app.quit());
+  else if (name === 'import' || name === 'chooseFolder') {
+    const pick = name === 'import';
+    const { filePaths, canceled } = await dialog.showOpenDialog(win, pick ? {
+      properties: ['openFile'], filters: [{ name: '최대 120초', extensions: ['mp4'] }],
+    } : { properties: ['openDirectory', 'createDirectory'] });
+    if (!canceled) {
+      if (pick) void run(filePaths[0]);
+      else await configure({ folder: filePaths[0] });
+    }
+  } else throw new Error('지원하지 않는 동작입니다.');
+}
+
+let queue = Promise.resolve();
+function dispatch(name, value) {
+  const next = queue.then(async () => {
+    busy = true;
+    try { await action(name, value); } finally { busy = false; }
+    return snapshot();
+  });
+  queue = next.catch(error => inform(error.message, true));
+  return next;
+}
+
+async function start() {
+  ({ settings, history } = await load(file, defaults(app.getPath('videos'), mac)));
+  win = new BrowserWindow({ width: 820, height: 610, minWidth: 720, minHeight: 540, show: false,
+    autoHideMenuBar: true, title: 'ReproClip', webPreferences: { sandbox: true, contextIsolation: true,
+      nodeIntegration: false, preload: join(root, 'desktop/preload.cjs') } });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  win.webContents.session.setPermissionRequestHandler((_, __, respond) => respond(false));
+  win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
+  for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(event, () => publish());
+  for (const channel of ['snapshot', 'action']) ipcMain.handle(channel, (e, name, value) => {
+    if (e.sender !== win.webContents || e.senderFrame !== win.webContents.mainFrame) throw new Error('잘못된 요청입니다.');
+    return channel === 'snapshot' ? snapshot() : dispatch(name, value);
+  });
+  const icon = name => nativeImage.createFromPath(join(root, 'desktop', name)).resize({ width: 18 });
+  idleIcon = icon(mac ? 'trayTemplate.png' : 'icon.png');
+  if (mac) idleIcon.setTemplateImage(true);
+  activeIcon = icon('active.png');
+  tray = new Tray(idleIcon);
+  if (!mac) tray.on('click', show);
+  try { register(settings); } catch (error) { message = error.message; }
+  publish();
+  await win.loadFile(join(root, 'ui/index.html'));
+  if (message || !(process.argv.includes('--background') || (mac && app.getLoginItemSettings().wasOpenedAtLogin))) show();
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.setAppUserModelId('app.reproclip.desktop');
+  app.on('activate', show);
+  app.on('second-instance', show);
+  app.on('before-quit', e => {
+    if (phase !== 'idle' || busy) {
+      e.preventDefault();
+      controller?.abort();
+      inform('처리가 끝난 후 종료해 주세요.', true);
+    } else quitting = true;
+  });
+  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.whenReady().then(start).catch(error => { dialog.showErrorBox('ReproClip', error.message); app.quit(); });
+}

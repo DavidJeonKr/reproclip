@@ -1,0 +1,17 @@
+node_modules/
+recordings/
+*.log
+dist/
+ui/bundle.js
+.DS_Store
+Thumbs.db
+.env*
+*.mp4
+*.webm
+*.dmg
+*.exe
+[0-9][0-9][0-9].[0-9][0-9]s.png
+shot-[0-9][0-9].png
+transcript.txt
+prompt.txt
+settings.json
