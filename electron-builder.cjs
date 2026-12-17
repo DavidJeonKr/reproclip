@@ -8,13 +8,19 @@ module.exports = {
   },
   files: [
     'desktop/**', 'recorder/**', '!**/*.test.mjs', 'ui/index.html', 'ui/bundle.js', 'ui/style.css',
-    'media.mjs', 'clipboard.mjs', '!node_modules/@huggingface/transformers/.cache/**',
+    'media.mjs', 'clipboard.mjs', 'packaged/speech.mjs',
     '!node_modules/onnxruntime-node/bin/**/linux/**',
     `!node_modules/onnxruntime-node/bin/**/${mac ? 'win32' : 'darwin'}/**`,
-    '!node_modules/uiohook-napi/prebuilds/linux-*/**',
+    '!node_modules/uiohook-napi/prebuilds/**',
+    `node_modules/uiohook-napi/prebuilds/${process.platform}-${process.arch}/**`,
   ],
-  asarUnpack: ['node_modules/ffmpeg-static/ffmpeg*', 'node_modules/onnxruntime-node/bin/**',
-    'node_modules/uiohook-napi/prebuilds/**', 'node_modules/@img/**'],
+  extraResources: [
+    { from: 'packaged/notices', to: 'notices' },
+    { from: 'node_modules/uiohook-napi', to: 'notices/uiohook-napi',
+      filter: ['binding.gyp', 'libuiohook/**', 'src/lib/**', 'LICENSE', 'package.json'] },
+  ],
+  asarUnpack: ['node_modules/onnxruntime-node/bin/**',
+    'node_modules/uiohook-napi/prebuilds/**'],
   icon: 'desktop/icon.png',
   mac: {
     target: 'dmg', category: 'public.app-category.utilities', identity: null,

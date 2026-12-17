@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { defaults, load, save, shortcutNames, shortcutAllowed, updateSettings } from './settings.mjs';
 import { capture } from './session.mjs';
-import { analysisPrompt, encode, extract, transcribe } from '../media.mjs';
+import { analysisPrompt, encode, extract, transcribe, useFFmpeg } from '../media.mjs';
+import { ensureFFmpeg } from './ffmpeg.mjs';
 import { copy } from '../clipboard.mjs';
 
 const mac = process.platform === 'darwin';
@@ -112,6 +113,24 @@ async function run(input) {
   message = input ? '장면을 추출하는 중입니다.' : '화면 기록 권한을 확인해 주세요.';
   publish();
   try {
+    let firstUse = false;
+    useFFmpeg(await ensureFFmpeg(join(app.getPath('userData'), 'tools'), async ({ url, size }) => {
+      show();
+      const answer = await dialog.showMessageBox(win, {
+        type: 'question', message: '영상 처리에 필요한 FFmpeg를 다운로드할까요?',
+        detail: `ImageIO의 GitHub 저장소에서 ${Math.ceil(size / 1e6)} MB를 다운로드해 SHA-256을 검증한 후 이 기기에 저장합니다. 영상은 전송하지 않습니다.\n\n${url}`,
+        buttons: ['다운로드', '취소'], defaultId: 0, cancelId: 1,
+      });
+      if (answer.response !== 0) return false;
+      firstUse = true;
+      message = 'FFmpeg 다운로드 및 파일 검증 중…';
+      publish();
+      return true;
+    }));
+    if (firstUse && !input) {
+      message = 'FFmpeg 준비 완료. 녹화를 시작하려면 버튼이나 단축키를 다시 누르세요.';
+      return;
+    }
     await mkdir(settings.folder, { recursive: true, mode: 0o700 });
     const dir = await mkdtemp(join(settings.folder, new Date().toISOString().replaceAll(':', '-') + '-'));
     const video = input || join(dir, 'clip.mp4');

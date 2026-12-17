@@ -2,16 +2,26 @@ import { execFile } from 'node:child_process';
 import { writeFile, rename, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import binary from 'ffmpeg-static';
 
 const exec = promisify(execFile);
-const ffmpeg = binary?.replace(/app\.asar([/\\])node_modules/, 'app.asar.unpacked$1node_modules');
+const packaged = import.meta.url.includes('/app.asar/');
+let configured;
+
+export function useFFmpeg(path) {
+  configured = path;
+}
+
+async function ffmpeg() {
+  if (configured) return configured;
+  if (packaged) throw new Error('FFmpeg 준비가 필요합니다.');
+  return (await import('ffmpeg-static')).default;
+}
 const rate = 4;
 const sampleSize = 96 * 54;
 const sampling = `fps=${rate}:start_time=0:round=up`;
 
 async function decode(input, cwd, args) {
-  const { stdout } = await exec(ffmpeg, [
+  const { stdout } = await exec(await ffmpeg(), [
     '-hide_banner', '-nostdin', '-loglevel', 'error', '-xerror', '-n',
     '-protocol_whitelist', 'file', '-f', 'mov', '-i', resolve(input), ...args,
   ], { cwd, encoding: 'buffer', maxBuffer: 10 * 1024 * 1024, timeout: 120000, windowsHide: true });
@@ -59,9 +69,11 @@ export async function extract(input, dir) {
 export async function transcribe(input, dir, language, cache_dir) {
   const pcm = await decode(input, dir, ['-map', '0:a:0', '-t', '120', '-ac', '1', '-ar', '16000', '-f', 'f32le', 'pipe:1']);
   if (!pcm.length) throw new Error('음성이 없습니다.');
-  const { env, pipeline } = await import('@huggingface/transformers');
+  const { env, pipeline } = packaged ? await import('./packaged/speech.mjs') : await import('@huggingface/transformers');
   if (cache_dir) env.cacheDir = cache_dir;
-  const asr = await pipeline('automatic-speech-recognition', 'Xenova/whisper-base', { dtype: 'q8', device: 'cpu', cache_dir });
+  const asr = await pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
+    revision: '64da57285918e20ea79ea5c88eed7197933abaa8', dtype: 'q8', device: 'cpu', cache_dir,
+  });
   try {
     const audio = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4);
     const result = await asr(audio, { task: 'transcribe', language, chunk_length_s: 30, stride_length_s: 5 });
@@ -74,7 +86,7 @@ export async function transcribe(input, dir, language, cache_dir) {
 
 export async function encode(webm, mp4, { codec, fps, height, seconds }) {
   const width = Math.round(height * 16 / 9);
-  await exec(ffmpeg, ['-nostdin', '-v', 'error', '-n', '-protocol_whitelist', 'file', '-f', 'webm', '-i', webm,
+  await exec(await ffmpeg(), ['-nostdin', '-v', 'error', '-n', '-protocol_whitelist', 'file', '-f', 'webm', '-i', webm,
     '-t', String(seconds), '-vf', `scale='min(${width},iw)':'min(${height},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`,
     '-r', String(fps), '-c:v', ...(codec === 'hevc' ? ['libx265', '-tag:v', 'hvc1'] : ['libx264']),
     '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', mp4],

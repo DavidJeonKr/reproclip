@@ -3,6 +3,8 @@ recordings/
 *.log
 dist/
 ui/bundle.js
+packaged/
+docs/release.json
 .DS_Store
 Thumbs.db
 .env*
